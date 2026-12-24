@@ -19,9 +19,14 @@ pub fn TitleBar() -> Element {
         window_drag.drag();
     };
 
-    // Function to minimize window to tray
-    let minimize_to_tray = move |_| {
-        // Hide the window to system tray
+    let hide_window = move |_| async move {
+        // Hiding the native window keeps the webview and its focused element alive.
+        #[cfg(target_os = "macos")]
+        let _ = dioxus::document::eval(
+            "document.querySelector('#hide-window:focus')?.blur(); return null;",
+        )
+        .join::<()>()
+        .await;
         WINDOW_MANAGER.hide();
         crate::always_print!("Window hidden");
     };
@@ -95,8 +100,9 @@ pub fn TitleBar() -> Element {
             "data-tip": if cfg!(target_os = "macos") { "Hide" } else { "Hide to tray" },
             button {
               class: "p-1.5 rounded-box hover:bg-neutral/70 text-base-content/70 hover:text-neutral-content transition-colors",
+              id: "hide-window",
               "aria-label": "Hide",
-              onclick: minimize_to_tray,
+              onclick: hide_window,
               EyeClosed { class: "w-4 h-4" }
             }
           }
