@@ -26,11 +26,11 @@
 /// The size the window opens at on a screen with room for it, in logical
 /// points. Shared with the window builder in `main.rs` so the startup fit
 /// measures the same window the builder asked for.
-pub const DEFAULT_WINDOW_SIZE: (u32, u32) = (470, 820);
+pub const DEFAULT_WINDOW_SIZE: (u32, u32) = (470, if cfg!(target_os = "macos") { 460 } else { 820 });
 
 /// The smallest the window is allowed to get. Below this the dock and the
 /// title bar controls start overlapping the content they sit around.
-pub const MIN_WINDOW_SIZE: (u32, u32) = (470, 600);
+pub const MIN_WINDOW_SIZE: (u32, u32) = (470, if cfg!(target_os = "macos") { 460 } else { 600 });
 
 /// A rectangle in physical pixels, in desktop coordinates.
 ///

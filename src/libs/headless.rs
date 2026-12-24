@@ -155,9 +155,13 @@ pub fn run(args: &CliArgs) {
     // without the dead-key and click-delay defects of the rdev hook.
     bootstrap::start_input_capture(keyboard_tx, mouse_tx, hotkey_tx);
 
+    #[cfg(not(target_os = "macos"))]
     if !config.enable_sound {
         crate::always_print!("🔇 Sound is muted in settings - press Ctrl+Alt+M to unmute");
     }
+    #[cfg(target_os = "macos")]
+    crate::always_print!("Listening. Ctrl+C exits.");
+    #[cfg(not(target_os = "macos"))]
     crate::always_print!("✅ Listening. Ctrl+Alt+M mutes, Ctrl+C exits.");
 
     run_hotkey_loop(&hotkey_rx, engine_hotkey_tx, config.enable_sound, &engine);

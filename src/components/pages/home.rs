@@ -126,7 +126,14 @@ pub fn HomePage(audio_ctx: Arc<AudioContext>) -> Element {
         // Main content for home page
         div { class: "flex flex-col {crate::utils::spacing::GAP_SPACING}",
           div { class: "{crate::utils::spacing::SECTION_SPACING}",
-            KeyboardSoundpackSelector {}
+            if cfg!(target_os = "macos") {
+              div { class: "flex items-center gap-2 text-sm font-bold text-base-content/80",
+                lucide_dioxus::Keyboard { class: "w-4 h-4 text-primary" }
+                "Keyboard"
+              }
+            } else {
+              KeyboardSoundpackSelector {}
+            }
             KeyboardVolumeSlider {
               volume,
               on_change: move |new_volume: f32| {
@@ -137,7 +144,14 @@ pub fn HomePage(audio_ctx: Arc<AudioContext>) -> Element {
           div { class: "divider m-0" }
           div { class: "{crate::utils::spacing::SECTION_SPACING}",
             // Mouse soundpack selector and volume control
-            MouseSoundpackSelector {}
+            if cfg!(target_os = "macos") {
+              div { class: "flex items-center gap-2 text-sm font-bold text-base-content/80",
+                lucide_dioxus::Mouse { class: "w-4 h-4 text-primary" }
+                "Mouse"
+              }
+            } else {
+              MouseSoundpackSelector {}
+            }
             MouseVolumeSlider {
               volume: mouse_volume,
               on_change: move |new_mouse_volume: f32| {
@@ -145,59 +159,61 @@ pub fn HomePage(audio_ctx: Arc<AudioContext>) -> Element {
               },
             }
           }
-          div { class: "divider m-0" }
-          div { class: "{crate::utils::spacing::SECTION_SPACING}",
-            // Same header shape as the Keyboard/Mouse sections above: icon in
-            // primary, label beside it, control on the right. Written out
-            // rather than using Toggler, which stacks its description under
-            // the title and so cannot put the hotkey next to it.
-            label { class: "flex items-center justify-between w-full cursor-pointer",
-              div { class: "flex items-center gap-2 text-sm font-bold text-base-content/80",
-                span { class: "text-primary",
-                  Volume2 { class: "w-4 h-4" }
+          if !cfg!(target_os = "macos") {
+            div { class: "divider m-0" }
+            div { class: "{crate::utils::spacing::SECTION_SPACING}",
+              // Same header shape as the Keyboard/Mouse sections above: icon in
+              // primary, label beside it, control on the right. Written out
+              // rather than using Toggler, which stacks its description under
+              // the title and so cannot put the hotkey next to it.
+              label { class: "flex items-center justify-between w-full cursor-pointer",
+                div { class: "flex items-center gap-2 text-sm font-bold text-base-content/80",
+                  span { class: "text-primary",
+                    Volume2 { class: "w-4 h-4" }
+                  }
+                  "Enable all sounds"
+                  span { class: "text-xs font-normal text-base-content/50", "Ctrl+Alt+M" }
                 }
-                "Enable all sounds"
-                span { class: "text-xs font-normal text-base-content/50", "Ctrl+Alt+M" }
-              }
-              input {
-                r#type: "checkbox",
-                class: "toggle toggle-sm toggle-primary",
-                checked: enable_sound(),
-                onchange: {
-                    let update_config = update_config.clone();
-                    let audio_ctx = audio_ctx.clone();
-                    move |evt: Event<FormData>| {
-                        let new_value = evt.checked();
-                        // The engine caches this flag; a config write alone
-                        // would leave it playing until restart. Go through the
-                        // audio context so the engine is notified too.
-                        audio_ctx.set_sound_enabled(new_value);
-                        update_config(
-                            Box::new(move |config| {
-                                config.enable_sound = new_value;
-                            }),
-                        );
-                        request_tray_update();
-                    }
-                },
+                input {
+                  r#type: "checkbox",
+                  class: "toggle toggle-sm toggle-primary",
+                  checked: enable_sound(),
+                  onchange: {
+                      let update_config = update_config.clone();
+                      let audio_ctx = audio_ctx.clone();
+                      move |evt: Event<FormData>| {
+                          let new_value = evt.checked();
+                          // The engine caches this flag; a config write alone
+                          // would leave it playing until restart. Go through the
+                          // audio context so the engine is notified too.
+                          audio_ctx.set_sound_enabled(new_value);
+                          update_config(
+                              Box::new(move |config| {
+                                  config.enable_sound = new_value;
+                              }),
+                          );
+                          request_tray_update();
+                      }
+                  },
+                }
               }
             }
-          }
-          div { class: "divider m-0" }
-          div { class: "{crate::utils::spacing::SECTION_SPACING}",
-            div { class: "flex items-center justify-between w-full",
-              div { class: "flex items-center gap-2 text-sm font-bold text-base-content/80",
-                span { class: "text-primary",
-                  Pencil { class: "w-4 h-4" }
+            div { class: "divider m-0" }
+            div { class: "{crate::utils::spacing::SECTION_SPACING}",
+              div { class: "flex items-center justify-between w-full",
+                div { class: "flex items-center gap-2 text-sm font-bold text-base-content/80",
+                  span { class: "text-primary",
+                    Pencil { class: "w-4 h-4" }
+                  }
+                  "Sound pack editor"
                 }
-                "Sound pack editor"
-              }
-              a {
-                class: "btn btn-soft btn-xs rounded-box",
-                href: "https://beta.mechvibes.com/editor?utm_source=mechvibes&utm_medium=app&utm_campaign=home",
-                target: "_blank",
-                "Open"
-                ExternalLink { class: "w-3 h-3 ml-1" }
+                a {
+                  class: "btn btn-soft btn-xs rounded-box",
+                  href: "https://beta.mechvibes.com/editor?utm_source=mechvibes&utm_medium=app&utm_campaign=home",
+                  target: "_blank",
+                  "Open"
+                  ExternalLink { class: "w-3 h-3 ml-1" }
+                }
               }
             }
           }

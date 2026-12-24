@@ -78,6 +78,12 @@ pub fn Layout() -> Element {
         }
     });
 
+    let content_class = if cfg!(target_os = "macos") {
+        "flex-1 overflow-hidden px-8 pt-20".to_owned()
+    } else {
+        format!("flex-1 overflow-auto {}", crate::utils::spacing::CONTENT_PADDING)
+    };
+
     rsx! {
       div {
         class: "h-screen flex flex-col",
@@ -87,12 +93,12 @@ pub fn Layout() -> Element {
         crate::components::titlebar::TitleBar {}
 
         // Main content area with padding to account for title bar
-        div { class: "flex-1 overflow-auto {crate::utils::spacing::CONTENT_PADDING}",
+        div { class: "{content_class}",
           // Outlet for nested routes
           Outlet::<Route> {}
         }
         // Dock at the bottom
-        crate::components::dock::Dock {}
+        if !cfg!(target_os = "macos") { crate::components::dock::Dock {} }
       }
     }
 }

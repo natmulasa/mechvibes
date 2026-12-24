@@ -1,16 +1,21 @@
 pub mod audio;
 pub mod bootstrap;
+#[cfg(target_os = "macos")]
+mod macos_input;
 pub mod cli_args;
 pub mod device_manager;
+#[cfg(not(target_os = "macos"))]
 pub mod focused_input_listener;
 pub mod headless;
 pub mod input_device_manager;
+#[cfg(not(target_os = "macos"))]
 pub mod input_listener;
 pub mod input_manager;
 pub mod protocol;
 pub mod routes;
 pub mod theme;
 pub mod trace;
+#[cfg(not(target_os = "macos"))]
 pub mod tray;
 pub mod tray_service;
 pub mod ui;

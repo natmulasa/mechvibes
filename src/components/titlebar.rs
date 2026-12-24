@@ -10,7 +10,7 @@ use lucide_dioxus::{ Minus, X, EyeClosed, Download };
 pub fn TitleBar() -> Element {
     let window = use_window();
     let window_drag = window.clone();
-    let update_info = use_update_info();
+    let update_info = use_update_info().filter(|_| !cfg!(target_os = "macos"));
 
     // Get current version for display
     let current_version = crate::utils::constants::APP_VERSION;
@@ -23,7 +23,7 @@ pub fn TitleBar() -> Element {
     let minimize_to_tray = move |_| {
         // Hide the window to system tray
         WINDOW_MANAGER.hide();
-        crate::always_print!("🔽 Window minimized to system tray");
+        crate::always_print!("Window hidden");
     };
 
     // Function to close application
@@ -46,8 +46,10 @@ pub fn TitleBar() -> Element {
           // App title
           span { class: "text-sm font-semibold text-base-content", "{APP_NAME}" }
           // Optional version badge
-          span { class: "ml-2 text-xs bg-base-300 text-base-content/50 px-1.5 py-0.5 rounded",
-            "v{current_version}"
+          if !cfg!(target_os = "macos") {
+            span { class: "ml-2 text-xs bg-base-300 text-base-content/50 px-1.5 py-0.5 rounded",
+              "v{current_version}"
+            }
           }
         }
 
@@ -82,6 +84,7 @@ pub fn TitleBar() -> Element {
             "data-tip": "Minimize",
             button {
               class: "p-1.5 rounded-box hover:bg-neutral/70 text-base-content/70 hover:text-neutral-content transition-colors",
+              "aria-label": "Minimize",
               onclick: minimize,
               Minus { class: "w-4 h-4" }
             }
@@ -89,9 +92,10 @@ pub fn TitleBar() -> Element {
           // Minimize to tray button
           div {
             class: "tooltip tooltip-bottom",
-            "data-tip": "Hide to tray",
+            "data-tip": if cfg!(target_os = "macos") { "Hide" } else { "Hide to tray" },
             button {
               class: "p-1.5 rounded-box hover:bg-neutral/70 text-base-content/70 hover:text-neutral-content transition-colors",
+              "aria-label": "Hide",
               onclick: minimize_to_tray,
               EyeClosed { class: "w-4 h-4" }
             }
@@ -100,7 +104,7 @@ pub fn TitleBar() -> Element {
           div { class: "tooltip tooltip-bottom", "data-tip": "Quit",
             button {
               class: "p-1.5 rounded-box hover:bg-error text-base-content/70 hover:text-error-content transition-colors",
-              title: "Close",
+              "aria-label": "Quit",
               onclick: close,
               X { class: "w-4 h-4" }
             }

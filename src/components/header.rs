@@ -29,7 +29,10 @@ pub fn Header() -> Element {
 
     // Use effect to inject fonts and dynamic CSS
     use_effect(move || {
-        let custom_css = config().custom_css.clone();
+        let mut custom_css = config().custom_css.clone();
+        if cfg!(target_os = "macos") {
+            custom_css.push_str("\n.tooltip::before, .tooltip::after { display: none !important; }");
+        }
 
         // Create font-face declarations using Manganis assets
         let font_css = format!(

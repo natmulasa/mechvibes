@@ -841,8 +841,19 @@ fn capture_soundpack_loading_error(soundpack_id: &str, error: &str) {
 mod tests {
     use super::{ mouse_button_for_definition, relative_soundpack_id };
 
+    #[cfg(windows)]
     const BUILTIN: &str = r"C:\Program Files\MechvibesDX\soundpacks";
+    #[cfg(windows)]
     const CUSTOM: &str = r"C:\Users\someone\AppData\Roaming\Mechvibes\soundpacks";
+
+    #[cfg(not(windows))]
+    const BUILTIN: &str = "/Applications/Mechvibes.app/Contents/Resources/soundpacks";
+    #[cfg(not(windows))]
+    const CUSTOM: &str = "/Users/someone/Library/Application Support/Mechvibes/soundpacks";
+
+    fn pack_path(root: &str, device: &str, name: &str) -> String {
+        std::path::Path::new(root).join(device).join(name).to_string_lossy().into_owned()
+    }
 
     fn roots() -> Vec<String> {
         vec![BUILTIN.to_string(), CUSTOM.to_string()]
@@ -856,11 +867,11 @@ mod tests {
         // entries for one pack and the selector listed it twice. Built-in
         // packs matched the first root and never showed the bug.
         assert_eq!(
-            relative_soundpack_id(&format!(r"{}\mouse\Viper Mini", CUSTOM), &roots()),
+            relative_soundpack_id(&pack_path(CUSTOM, "mouse", "Viper Mini"), &roots()),
             "mouse/Viper Mini"
         );
         assert_eq!(
-            relative_soundpack_id(&format!(r"{}\keyboard\eg-oreo", BUILTIN), &roots()),
+            relative_soundpack_id(&pack_path(BUILTIN, "keyboard", "eg-oreo"), &roots()),
             "keyboard/eg-oreo"
         );
     }
@@ -870,7 +881,7 @@ mod tests {
         // The fallback keeps two components rather than one, so even an
         // unexpected location cannot produce a prefix-less id.
         assert_eq!(
-            relative_soundpack_id(r"D:\elsewhere\mouse\Model O", &roots()),
+            relative_soundpack_id(&pack_path("elsewhere", "mouse", "Model O"), &roots()),
             "mouse/Model O"
         );
     }

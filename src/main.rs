@@ -193,11 +193,13 @@ fn main() {
     // Drop an update record left by an older build that has since been
     // installed - otherwise the app advertises an update to the version it
     // is already running until the next check happens to go through.
+    #[cfg(not(target_os = "macos"))]
     utils::auto_updater::clear_stale_available_version();
 
     // Pick up an installer staged by a previous session ("Later"). Re-hashes
     // the file before trusting it, and drops it if the app has since been
     // updated some other way.
+    #[cfg(not(target_os = "macos"))]
     utils::auto_updater::restore_staged_update();
 
     // Report this launch, if the user has not opted out. Returns immediately
@@ -244,6 +246,9 @@ fn main() {
         hotkey_tx,
         get_window_focus_state()
     );
+
+    #[cfg(target_os = "macos")]
+    WINDOW_MANAGER.set_visible(!should_start_minimized);
 
     // Create window action channel
     let (window_tx, _window_rx) = mpsc::channel::<WindowAction>();
@@ -292,7 +297,7 @@ fn main() {
         .with_min_inner_size(LogicalSize::new(window_width, min_height))
         .with_fullscreen(None)
         .with_decorations(false) // Use custom title bar
-        .with_resizable(true) // Enable vertical resizing
+        .with_resizable(!cfg!(target_os = "macos"))
         .with_visible(!should_start_minimized) // Hide window if starting minimized
         .with_window_icon(window_icon); // Set window icon for taskbar
 

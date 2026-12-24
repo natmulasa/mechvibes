@@ -65,6 +65,7 @@ pub fn app() -> Element {
     // This prevents ALSA enumeration from interfering with other audio playback
 
     // Check for updates on startup (from completely closed state)
+    #[cfg(not(target_os = "macos"))]
     use_effect(move || {
         spawn(async move {
             if
@@ -208,7 +209,7 @@ pub fn app() -> Element {
             }
         });
     } // Initialize update service for background update checking
-    #[cfg(feature = "auto-update")]
+    #[cfg(all(feature = "auto-update", not(target_os = "macos")))]
     {
         use crate::utils::auto_updater::UpdateService;
         use_future(move || async move {

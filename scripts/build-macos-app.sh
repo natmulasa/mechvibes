@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Assemble MechvibesDX.app and package it as a compressed DMG.
+# Assemble Mechvibes.app and package it as a compressed DMG.
 #
 # `dx bundle` is deliberately NOT used: DioxusLabs/dioxus#5723 makes the 0.7.x
 # resource copier fail on every directory entry in Dioxus.toml's `resources`,
@@ -8,7 +8,8 @@
 # Contents/Resources. Hand-assembly is fully specified and verifiable, so it is
 # what ships until that fix lands (confirmed present in 0.8.0-alpha.1).
 #
-# Usage: scripts/build-macos-app.sh <version>
+# Usage: bash scripts/build-macos-app.sh <version>
+#   Set APP_ONLY=1 to keep the signed .app without making a disk image.
 #   Expects target/release/mechvibes-dx to exist already.
 #   Writes dist/mechvibes-dx-<version>-macos-<arch>-experimental.dmg
 #
@@ -19,7 +20,7 @@ set -euo pipefail
 VERSION="${1:?usage: build-macos-app.sh <version>}"
 ARCH=$(uname -m)
 
-APP_NAME="MechvibesDX"
+APP_NAME="Mechvibes"
 BUNDLE="dist/${APP_NAME}.app"
 BINARY="target/release/mechvibes-dx"
 IDENTIFIER="com.hainguyents13.mechvibesdx"
@@ -48,7 +49,10 @@ chmod +x "$BUNDLE/Contents/MacOS/mechvibes-dx"
 # dioxus-asset-resolver hardcodes Contents/Resources as the asset root on
 # macOS - without it every asset!() font and icon 404s at runtime.
 # ---------------------------------------------------------------------------
-cp -R soundpacks "$BUNDLE/Contents/Resources/"
+packs_root="$BUNDLE/Contents/Resources/soundpacks"
+mkdir -p "$packs_root/keyboard" "$packs_root/mouse"
+cp -R soundpacks/keyboard/eg-oreo "$packs_root/keyboard/"
+cp -R soundpacks/mouse/wooden "$packs_root/mouse/"
 cp -R assets "$BUNDLE/Contents/Resources/"
 cp README-macos.txt "$BUNDLE/Contents/Resources/"
 
@@ -60,7 +64,7 @@ cp README-macos.txt "$BUNDLE/Contents/Resources/"
 # pass while silently dropping all four of them. A count mismatch means the
 # copy lost files.
 count_audio() { find "$1" \( -name "*.ogg" -o -name "*.mp3" -o -name "*.wav" \) | wc -l | tr -d ' '; }
-expected=$(count_audio soundpacks)
+expected=$(( $(count_audio soundpacks/keyboard/eg-oreo) + $(count_audio soundpacks/mouse/wooden) ))
 packs=$(count_audio "$BUNDLE/Contents/Resources/soundpacks")
 if [ "$packs" -eq 0 ]; then
   echo "::error::No soundpacks in the bundle - refusing to ship a silent app"
@@ -75,7 +79,7 @@ echo "Bundled $packs soundpack audio files (matches source tree)"
 # Every built-in pack listed in src/state/paths.rs must have its config.json,
 # or that pack silently fails to load at runtime.
 configs=$(find "$BUNDLE/Contents/Resources/soundpacks" -name "config.json" | wc -l | tr -d ' ')
-expected_configs=$(find soundpacks -name "config.json" | wc -l | tr -d ' ')
+expected_configs=2
 if [ "$configs" -ne "$expected_configs" ]; then
   echo "::error::Bundled $configs soundpack config.json files, expected $expected_configs"
   exit 1
@@ -98,13 +102,13 @@ for size in 16 32 128 256 512; do
   sips -z $double $double assets/icon.png --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$ICONSET" -o "$BUNDLE/Contents/Resources/${APP_NAME}.icns"
+rm -rf "$ICONSET"
 echo "Generated ${APP_NAME}.icns"
 
 # ---------------------------------------------------------------------------
 # 4. Info.plist
 #
-# LSUIElement is NOT set: the app has a real window, and a tray-only agent
-# cannot be granted Accessibility permission through the normal UI flow.
+# The compact app shows a Dock icon only while its window is visible.
 # NSMicrophoneUsageDescription is absent on purpose - the app only plays audio.
 # ---------------------------------------------------------------------------
 cat > "$BUNDLE/Contents/Info.plist" << PLIST
@@ -134,6 +138,8 @@ cat > "$BUNDLE/Contents/Info.plist" << PLIST
     <string>${VERSION}</string>
     <key>LSMinimumSystemVersion</key>
     <string>${MIN_MACOS}</string>
+    <key>LSUIElement</key>
+    <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSSupportsAutomaticGraphicsSwitching</key>
@@ -162,6 +168,7 @@ echo "-----------------------------------------------------------------------"
 # ---------------------------------------------------------------------------
 # 6. DMG with an /Applications symlink so the user can drag-install.
 # ---------------------------------------------------------------------------
+if [ "${APP_ONLY:-0}" = "1" ]; then exit 0; fi
 DMG_ROOT="staging/dmg"
 mkdir -p "$DMG_ROOT"
 cp -R "$BUNDLE" "$DMG_ROOT/"

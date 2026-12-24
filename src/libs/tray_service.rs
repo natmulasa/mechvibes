@@ -40,6 +40,8 @@ pub static TRAY_UPDATE_SERVICE: Lazy<TrayUpdateService> = Lazy::new(TrayUpdateSe
 
 /// Request a tray menu update from anywhere in the application
 pub fn request_tray_update() {
+    #[cfg(not(target_os = "macos"))]
     TRAY_UPDATE_SERVICE.request_update();
+    #[cfg(not(target_os = "macos"))]
     crate::always_print!("🔄 Tray menu update requested");
 }

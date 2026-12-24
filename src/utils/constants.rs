@@ -2,7 +2,7 @@
 /// This file centralizes all application naming and branding constants
 
 /// The display name of the application (with proper casing)
-pub const APP_NAME: &str = "MechvibesDX";
+pub const APP_NAME: &str = if cfg!(target_os = "macos") { "Mechvibes" } else { "MechvibesDX" };
 
 /// The display name with spaces for better readability
 pub const APP_NAME_DISPLAY: &str = "MechvibesDX";

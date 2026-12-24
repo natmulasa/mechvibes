@@ -11,4 +11,5 @@ pub mod titlebar;
 pub mod ui;
 pub mod update_button;
 pub mod volume_slider;
+#[cfg_attr(target_os = "macos", path = "macos_window.rs")]
 pub mod window_controller;

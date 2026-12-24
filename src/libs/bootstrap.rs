@@ -19,7 +19,7 @@ use crossbeam_channel::Sender;
 /// up. Must be called after `spawn_engine`, so nothing sends into a channel
 /// with no receiver.
 ///
-/// `window_focused` is the shared focus flag the X11/macOS hybrid listeners
+/// `window_focused` is the shared focus flag the X11 hybrid listeners
 /// consult to decide which of the two is authoritative. Headless has no
 /// window, so it passes a flag that is permanently false - "never focused" is
 /// exactly right there: it is the state in which the unfocused listener, the
@@ -109,23 +109,11 @@ pub fn start_input_capture_with_focus(
         );
     }
 
-    // macOS: hybrid approach (rdev + device_query) - rdev handles keyboard
-    // when unfocused, device_query when focused.
+    // A single passive listener covers both focused and background input.
     #[cfg(target_os = "macos")]
     {
-        use crate::libs::input_listener::start_unified_input_listener;
-        use crate::libs::focused_input_listener::start_focused_keyboard_listener;
-
-        crate::debug_print!("🎮 Starting unified input listener (unfocused)...");
-        start_unified_input_listener(
-            keyboard_tx.clone(),
-            mouse_tx,
-            hotkey_tx,
-            Some(window_focused.clone())
-        );
-
-        crate::debug_print!("🎮 Starting focused keyboard listener (focused)...");
-        start_focused_keyboard_listener(keyboard_tx, window_focused);
+        let _ = window_focused;
+        super::macos_input::start(keyboard_tx, mouse_tx, hotkey_tx);
     }
 }
 

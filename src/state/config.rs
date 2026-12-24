@@ -365,6 +365,18 @@ impl AppConfig {
                     config_updated = true;
                 }
 
+                // The compact macOS window has two independent mute buttons.
+                // Clear a stale global mute left behind by the old shortcut.
+                #[cfg(target_os = "macos")]
+                if !config.enable_sound || config.keyboard_soundpack != "keyboard/eg-oreo"
+                    || config.mouse_soundpack != "mouse/wooden"
+                {
+                    config.enable_sound = true;
+                    config.keyboard_soundpack = "keyboard/eg-oreo".into();
+                    config.mouse_soundpack = "mouse/wooden".into();
+                    config_updated = true;
+                }
+
                 // Save if any migrations were applied
                 if config_updated {
                     config.last_updated = chrono::Utc::now();
@@ -439,9 +451,9 @@ impl Default for AppConfig {
             last_updated: Utc::now(),
             commit: option_env!("GIT_HASH").map(|s| s.to_string()),
             keyboard_soundpack: "keyboard/eg-oreo".to_string(),
-            mouse_soundpack: "mouse/ping".to_string(),
-            volume: 1.0,
-            mouse_volume: 1.0, // Default mouse volume to 100%
+            mouse_soundpack: if cfg!(target_os = "macos") { "mouse/wooden" } else { "mouse/ping" }.into(),
+            volume: if cfg!(target_os = "macos") { 0.72 } else { 1.0 },
+            mouse_volume: if cfg!(target_os = "macos") { 0.13 } else { 1.0 },
             enable_volume_boost: false, // Default volume boost disabled
             enable_sound: true,
             enable_keyboard_sound: true, // Default keyboard sounds enabled
