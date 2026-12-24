@@ -19,26 +19,7 @@ pub fn TitleBar() -> Element {
         window_drag.drag();
     };
 
-    let hide_window = move |_| async move {
-        // Hiding the native window keeps the webview and its focused element alive.
-        #[cfg(target_os = "macos")]
-        let _ = dioxus::document::eval(
-            r#"
-                const button = document.getElementById('hide-window');
-                if (button) {
-                    button.blur();
-                    button.setAttribute('data-suppress-hover', '');
-                    button.onpointermove = (event) => {
-                        if (event.movementX === 0 && event.movementY === 0) return;
-                        button.removeAttribute('data-suppress-hover');
-                        button.onpointermove = null;
-                    };
-                }
-                return null;
-            "#,
-        )
-        .join::<()>()
-        .await;
+    let hide_window = move |_| {
         WINDOW_MANAGER.hide();
         crate::always_print!("Window hidden");
     };
@@ -127,12 +108,22 @@ pub fn TitleBar() -> Element {
               },
               id: "hide-window",
               "aria-label": "Hide",
-              onmousedown: move |event| {
-                  // A pointer click must not leave focus on a control that hides the window.
+              onmounted: move |_| {
+                  // Clear the DOM state in the click before Dioxus hides the native window.
                   #[cfg(target_os = "macos")]
-                  event.prevent_default();
-                  #[cfg(not(target_os = "macos"))]
-                  let _ = event;
+                  dioxus::document::eval(r#"
+                      const button = document.getElementById('hide-window');
+                      button?.addEventListener('click', () => {
+                          button.blur();
+                          button.setAttribute('data-suppress-hover', '');
+                          button.onpointermove = (event) => {
+                              if (event.movementX === 0 && event.movementY === 0) return;
+                              button.removeAttribute('data-suppress-hover');
+                              button.onpointermove = null;
+                          };
+                      }, { capture: true });
+                      return null;
+                  "#);
               },
               onclick: hide_window,
               EyeClosed { class: "w-4 h-4" }
