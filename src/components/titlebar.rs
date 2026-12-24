@@ -43,6 +43,9 @@ pub fn TitleBar() -> Element {
         window_minimize.set_minimized(true);
     };
     rsx! {
+      if cfg!(target_os = "macos") {
+        style { "#hide-window:focus-visible {{ outline: 2px solid currentColor; outline-offset: 2px; }}" }
+      }
       div { class: "fixed inset-0 h-10 z-999 flex justify-between items-center select-none gap-0 bg-gradient-to-b from-base-300/70 to-transparent backdrop-blur-sm transition-all ",
       // Left side - app title and draggable area
         div {
@@ -99,9 +102,20 @@ pub fn TitleBar() -> Element {
             class: "tooltip tooltip-bottom",
             "data-tip": if cfg!(target_os = "macos") { "Hide" } else { "Hide to tray" },
             button {
-              class: "p-1.5 rounded-box hover:bg-neutral/70 text-base-content/70 hover:text-neutral-content transition-colors",
+              class: if cfg!(target_os = "macos") {
+                "p-1.5 rounded-box text-base-content/70"
+              } else {
+                "p-1.5 rounded-box hover:bg-neutral/70 text-base-content/70 hover:text-neutral-content transition-colors"
+              },
               id: "hide-window",
               "aria-label": "Hide",
+              onmousedown: move |event| {
+                  // A pointer click must not leave focus on a control that hides the window.
+                  #[cfg(target_os = "macos")]
+                  event.prevent_default();
+                  #[cfg(not(target_os = "macos"))]
+                  let _ = event;
+              },
               onclick: hide_window,
               EyeClosed { class: "w-4 h-4" }
             }
