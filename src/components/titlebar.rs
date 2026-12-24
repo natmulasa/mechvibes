@@ -23,7 +23,19 @@ pub fn TitleBar() -> Element {
         // Hiding the native window keeps the webview and its focused element alive.
         #[cfg(target_os = "macos")]
         let _ = dioxus::document::eval(
-            "document.querySelector('#hide-window:focus')?.blur(); return null;",
+            r#"
+                const button = document.getElementById('hide-window');
+                if (button) {
+                    button.blur();
+                    button.setAttribute('data-suppress-hover', '');
+                    button.onpointermove = (event) => {
+                        if (event.movementX === 0 && event.movementY === 0) return;
+                        button.removeAttribute('data-suppress-hover');
+                        button.onpointermove = null;
+                    };
+                }
+                return null;
+            "#,
         )
         .join::<()>()
         .await;
@@ -44,7 +56,13 @@ pub fn TitleBar() -> Element {
     };
     rsx! {
       if cfg!(target_os = "macos") {
-        style { "#hide-window:focus-visible {{ outline: 2px solid currentColor; outline-offset: 2px; }}" }
+        style {
+          "#hide-window:focus-visible {{ outline: 2px solid currentColor; outline-offset: 2px; }}
+          #hide-window:hover:not([data-suppress-hover]) {{
+            background-color: color-mix(in oklab, var(--color-neutral) 70%, transparent);
+            color: var(--color-neutral-content);
+          }}"
+        }
       }
       div { class: "fixed inset-0 h-10 z-999 flex justify-between items-center select-none gap-0 bg-gradient-to-b from-base-300/70 to-transparent backdrop-blur-sm transition-all ",
       // Left side - app title and draggable area
